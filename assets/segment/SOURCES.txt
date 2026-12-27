@@ -1,0 +1,20 @@
+服饰与人体分割组件
+
+SCHP ATR 18
+https://huggingface.co/pirocheto/schp-atr-18/tree/61f4ff3c508b899904e495cefbbaff9cacadeb45
+https://github.com/PeikeLi/Self-Correction-Human-Parsing
+Copyright (c) 2020 Peike Li. ONNX packaging by pirocheto.
+Original checkpoint: onnx/schp-atr-18-int8-static.onnx
+SHA256 4420d8db8c1f266967c89485786b01209f6d405f320fc0f87e8ced49392cefb5
+MIT, see SCHP-LICENSE.txt. Reference: Peike Li et al., Self-Correction
+for Human Parsing, IEEE Transactions on Pattern Analysis and Machine Intelligence.
+Adaptations for this site include a fixed 384-pixel input, matching pyramid
+pooling, weight clustering and a three-part compressed representation.
+
+ONNX Runtime Web v1.22.0
+https://github.com/microsoft/onnxruntime/tree/v1.22.0
+Copyright (c) Microsoft Corporation.
+MIT, see ONNXRUNTIME-LICENSE.txt and ONNXRUNTIME-THIRD-PARTY.txt.
+ort.js is the wasm-only ES module. ort-loader.js and runtime.bin contain
+its SIMD WASM loader and compressed binary. The loader export includes a small
+path fallback when given the binary in memory. No remote inference endpoint is used.

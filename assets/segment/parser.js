@@ -5,19 +5,50 @@ const modelBlock = 22760488
 const runtimeSize = 11210254
 const progress = message => self.postMessage({message})
 
+// A cold mobile connection can stall on one part, even after the other
+// downloads have finished. Restart only that part. Progress is measured
+// by each buffer's high-water mark so a retry is never counted twice.
 async function inflate(url, destination, report) {
-  const response = url instanceof ArrayBuffer ? new Response(url) : await fetch(url, {cache:'force-cache'})
-  if (!response.ok || !response.body) throw new Error('无法读取服饰识别组件')
-  const stream = response.body.pipeThrough(new DecompressionStream('gzip')).getReader()
-  let offset = 0
-  for (;;) {
-    const {value, done} = await stream.read()
-    if (done) break
-    destination.set(value,offset)
-    offset += value.length
-    report(value.length)
+  const local=url instanceof ArrayBuffer
+  let high=0
+  for(let attempt=0;attempt<(local?1:3);attempt++){
+    const controller=new AbortController()
+    let timer,notice,reader
+    const watch=()=>{
+      clearTimeout(timer)
+      clearTimeout(notice)
+      if(local)return
+      timer=setTimeout(()=>controller.abort(),[15000,22000,81000][attempt])
+      if(attempt===2)notice=setTimeout(()=>progress('连接较慢，还在等待剩余组件'),40000)
+    }
+    try{
+      watch()
+      const target=local?null:new URL(url)
+      if(attempt)target.searchParams.set('retry',String(attempt))
+      const response=local?new Response(url):await fetch(target.href,{
+        signal:controller.signal,cache:attempt?'reload':'force-cache',credentials:'omit'
+      })
+      if(!response.ok||!response.body)throw new Error('无法读取服饰识别组件')
+      reader=response.body.pipeThrough(new DecompressionStream('gzip')).getReader()
+      let offset=0
+      for(;;){
+        const {value,done}=await reader.read()
+        if(done)break
+        watch()
+        destination.set(value,offset)
+        offset+=value.length
+        if(offset>high){report(offset-high);high=offset}
+      }
+      if(offset!==destination.length)throw new Error('识别组件不完整，请重新加载')
+      return
+    }catch(error){
+      controller.abort()
+      reader?.cancel().catch(()=>{})
+      if(local||attempt===2)throw error
+      progress('正在重试未下载完成的组件 · '+(attempt+1)+'/2')
+      await new Promise(resolve=>setTimeout(resolve,350*(attempt+1)))
+    }finally{clearTimeout(timer);clearTimeout(notice)}
   }
-  if (offset !== destination.length) throw new Error('识别组件不完整，请重新加载')
 }
 
 async function initialize(files) {
